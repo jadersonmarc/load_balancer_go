@@ -99,7 +99,7 @@ func GetRetryFromContext(r *http.Request) int {
 	return 0
 }
 
-func (s *ServerPool) lb(w http.ResponseWriter, r *http.Request) {
+func lb(w http.ResponseWriter, r *http.Request) {
 	attempts := GetAttemptsFromContext(r)
 	if attempts > 3 {
 		log.Printf("%s(%s) Max attempts reached, terminating\n", r.RemoteAddr, r.URL.Path)
@@ -107,7 +107,7 @@ func (s *ServerPool) lb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	peer := s.GetNextPeer()
+	peer := serverPool.GetNextPeer()
 	if peer != nil {
 		peer.ReverseProxy.ServeHTTP(w, r)
 		return
@@ -125,6 +125,20 @@ func isBackendAlive(u *url.URL) bool {
 	defer conn.Close()
 	return true
 }
+
+func healthCheck() {
+	t := time.NewTicker(time.Minute * 2)
+	for {
+		select {
+		case <-t.C:
+			log.Println("Starting health check...")
+			serverPool.HealthCheck()
+			log.Println("Health check completed")
+		}
+	}
+}
+
+var serverPool ServerPool
 
 func main() {
 
