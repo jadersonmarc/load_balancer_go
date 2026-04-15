@@ -36,6 +36,10 @@ func (b *Backend) IsAlive() (alive bool) {
 	return
 }
 
+func (s *ServerPool) AddBackend(backend *Backend) {
+	s.backends = append(s.backends, backend)
+}
+
 func main() {
 	//
 }
